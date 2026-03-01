@@ -420,22 +420,50 @@ DROP POLICY IF EXISTS "enable_update_for_formation_dates" ON formation_dates;
 DROP POLICY IF EXISTS "enable_delete_for_formation_dates" ON formation_dates;
 
 CREATE POLICY "Users with view permission can view formation dates"
-  ON formation_dates FOR SELECT
+    ON formation_dates FOR SELECT
   TO authenticated
   USING (user_can_view('candidates'));
 
 CREATE POLICY "Users with create permission can insert formation dates"
   ON formation_dates FOR INSERT
   TO authenticated
-  WITH CHECK (user_can_create('candidates'));
+  WITH CHECK (
+    user_can_create('candidates')
+    OR EXISTS (
+      SELECT 1 FROM users 
+      WHERE users.id = auth.uid() 
+      AND users.role_system IN ('Admin', 'Formateur')
+    )
+  );
 
 CREATE POLICY "Users with edit permission can update formation dates"
   ON formation_dates FOR UPDATE
   TO authenticated
-  USING (user_can_edit('candidates'))
-  WITH CHECK (user_can_edit('candidates'));
+  USING (
+    user_can_edit('candidates')
+    OR EXISTS (
+      SELECT 1 FROM users 
+      WHERE users.id = auth.uid() 
+      AND users.role_system IN ('Admin', 'Formateur')
+    )
+  )
+  WITH CHECK (
+    user_can_edit('candidates')
+    OR EXISTS (
+      SELECT 1 FROM users 
+      WHERE users.id = auth.uid() 
+      AND users.role_system IN ('Admin', 'Formateur')
+    )
+  );
 
 CREATE POLICY "Users with delete permission can delete formation dates"
   ON formation_dates FOR DELETE
   TO authenticated
-  USING (user_can_delete('candidates'));
+  USING (
+    user_can_delete('candidates')
+    OR EXISTS (
+      SELECT 1 FROM users 
+      WHERE users.id = auth.uid() 
+      AND users.role_system IN ('Admin', 'Formateur')
+    )
+  );
